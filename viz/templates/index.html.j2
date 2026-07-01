@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UAP Spine — Checkpoint 001</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem; background: #111; color: #eee; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+  .subtitle { color: #999; margin-bottom: 1.5rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  section { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 1rem; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid #333; }
+  #map { height: 480px; border-radius: 6px; }
+  pre { background: #0a0a0a; padding: 1rem; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+  .stat { font-size: 2rem; font-weight: 700; }
+  canvas { max-height: 320px; }
+</style>
+</head>
+<body>
+
+<h1>UAP Spine — Checkpoint 001</h1>
+<p class="subtitle">Total records: <span class="stat">{{ total }}</span></p>
+
+<div class="grid">
+  <section>
+    <h2>Source breakdown</h2>
+    <table>
+      <thead><tr><th>Source</th><th>Count</th></tr></thead>
+      <tbody>
+        {% for row in source_breakdown %}
+        <tr><td>{{ row.source }}</td><td>{{ row.count }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Sightings per year</h2>
+    <canvas id="histogram"></canvas>
+  </section>
+</div>
+
+<section style="margin-bottom:1.5rem;">
+  <h2>Map</h2>
+  <div id="map"></div>
+</section>
+
+<section>
+  <h2>Worked example — full provenance chain</h2>
+  {% if worked_example %}
+  <pre>{{ worked_example_json }}</pre>
+  {% else %}
+  <p>No record available.</p>
+  {% endif %}
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+  const markers = {{ markers_json | safe }};
+  const histogram = {{ histogram_json | safe }};
+
+  const map = L.map('map').setView([20, 0], 2);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  markers.forEach(m => {
+    const marker = L.marker([m.lat, m.lon]).addTo(map);
+    marker.bindPopup(
+      `<b>${m.event_time || 'unknown time'}</b><br>` +
+      `source: ${m.source}<br>` +
+      `${m.text}<br>` +
+      `<code>${m.id}</code>`
+    );
+  });
+
+  new Chart(document.getElementById('histogram'), {
+    type: 'bar',
+    data: {
+      labels: histogram.labels,
+      datasets: [{ label: 'Sightings', data: histogram.counts, backgroundColor: '#4ea1ff' }]
+    },
+    options: {
+      scales: {
+        x: { ticks: { color: '#ccc' } },
+        y: { ticks: { color: '#ccc' } }
+      },
+      plugins: { legend: { labels: { color: '#ccc' } } }
+    }
+  });
+</script>
+
+</body>
+</html>
